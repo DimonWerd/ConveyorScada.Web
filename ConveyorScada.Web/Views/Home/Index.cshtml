@@ -6,6 +6,9 @@
     DateTime first = new DateTime(today.Year, today.Month, 1);
     int offset = ((int)first.DayOfWeek + 6) % 7;   // початок тижня - понеділок
     int days = DateTime.DaysInMonth(today.Year, today.Month);
+
+    // поріг у атрибут data-max записуємо з крапкою (InvariantCulture), інакше JS не розпізнає "1,2"
+    string Inv(double v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <h1>Мнемосхема конвеєра</h1>
@@ -47,11 +50,11 @@
 
     <div class="label" style="left:14px; top:14px;">Вхід</div>
     <div class="card" style="left:14px; top:40px;"><div class="t">Вантаж на вході</div><div class="v" id="vCargo">—</div><div class="topic">@ConveyorTopics.InputCargo</div></div>
-    <div class="card" style="left:14px; top:138px;"><div class="t">Швидкість стрічки</div><div class="v" id="vSpeed">—</div><div class="topic">@ConveyorTopics.BeltSpeed</div></div>
+    <div class="card" style="left:14px; top:138px;" data-max="@Inv(AlarmLimits.BeltSpeed)"><div class="t">Швидкість стрічки</div><div class="v" id="vSpeed">—</div><div class="topic">@ConveyorTopics.BeltSpeed</div></div>
 
     <div class="label" style="left:292px; top:14px;">Привід</div>
-    <div class="card" style="left:292px; top:40px;"><div class="t">Температура приводу</div><div class="v" id="vTemp">—</div><div class="topic">@ConveyorTopics.MotorTemperature</div></div>
-    <div class="card" style="left:292px; top:138px;"><div class="t">Струм приводу</div><div class="v" id="vCurrent">—</div><div class="topic">@ConveyorTopics.MotorCurrent</div></div>
+    <div class="card" style="left:292px; top:40px;" data-max="@Inv(AlarmLimits.MotorTemperature)"><div class="t">Температура приводу</div><div class="v" id="vTemp">—</div><div class="topic">@ConveyorTopics.MotorTemperature</div></div>
+    <div class="card" style="left:292px; top:138px;" data-max="@Inv(AlarmLimits.MotorCurrent)"><div class="t">Струм приводу</div><div class="v" id="vCurrent">—</div><div class="topic">@ConveyorTopics.MotorCurrent</div></div>
 
     <div class="label" style="left:570px; top:14px;">Стан</div>
     <div class="card" style="left:570px; top:40px;"><div class="t">Стан конвеєра</div><div class="v" id="vState" style="font-size:1.1rem">—</div><div class="topic">@ConveyorTopics.State</div></div>
@@ -84,6 +87,10 @@
 </table>
 </div>
 
+<form method="post" asp-action="Save">
+    <button class="btn btn-success mt-2">Зберегти показання</button>
+</form>
+
 <script>
     const T = {
         cargo:   '@ConveyorTopics.InputCargo',
@@ -99,6 +106,14 @@
 
     function fmt(reading) {
         return reading ? reading.value.toFixed(2) + ' ' + reading.unit : '—';
+    }
+
+    // записує значення в картку і підсвічує її червоним, якщо перевищено поріг data-max
+    function setReading(id, reading) {
+        const el = document.getElementById(id);
+        el.textContent = fmt(reading);
+        const card = el.closest('.card');
+        card.classList.toggle('alarm', !!reading && reading.value > Number(card.dataset.max));
     }
 
     function setBeltSpeed(speed) {
@@ -119,9 +134,9 @@
         document.getElementById('vCargo').textContent = cargo ? (cargo.value > 0 ? 'є' : 'немає') : '—';
         document.getElementById('cargoLamp').setAttribute('fill', cargo && cargo.value > 0 ? '#4cc24c' : '#bbb');
 
-        document.getElementById('vSpeed').textContent = fmt(s[T.speed]);
-        document.getElementById('vTemp').textContent = fmt(s[T.temp]);
-        document.getElementById('vCurrent').textContent = fmt(s[T.current]);
+        setReading('vSpeed', s[T.speed]);
+        setReading('vTemp', s[T.temp]);
+        setReading('vCurrent', s[T.current]);
         setBeltSpeed(s[T.speed] ? s[T.speed].value : 0);
 
         const st = d.state;

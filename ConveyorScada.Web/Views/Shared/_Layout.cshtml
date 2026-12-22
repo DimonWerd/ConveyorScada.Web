@@ -10,6 +10,7 @@
     <header>
         <span class="brand">ConveyorScada.Web</span>
         <a href="/">Home</a>
+        <a asp-controller="Home" asp-action="History">Історія</a>
         <div class="scada-clock">
             <b id="clock-time">@(DateTime.Now.ToString("HH:mm:ss"))</b>
             <small id="clock-date">@(DateTime.Now.ToString("dddd, d MMMM yyyy 'р.'", new System.Globalization.CultureInfo("uk-UA")))</small>
