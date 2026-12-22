@@ -1,6 +1,7 @@
 using ConveyorScada.Web.Data;
 using ConveyorScada.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ConveyorScada.Web.Controllers
 {
@@ -30,7 +31,7 @@ namespace ConveyorScada.Web.Controllers
 
         /// <summary>Зберігає поточні показання всіх сенсорів з кешу в базу даних.</summary>
         [HttpPost]
-        public IActionResult Save()
+        public async Task<IActionResult> Save()
         {
             foreach (var r in _cache.GetAll().Values)
             {
@@ -42,17 +43,17 @@ namespace ConveyorScada.Web.Controllers
                     MeasuredAtUtc = r.MeasuredAtUtc
                 });
             }
-            _db.SaveChanges();
+            await _db.SaveChangesAsync();
             return RedirectToAction("History");
         }
 
         /// <summary>Остані 50 збережених записів.</summary>
-        public IActionResult History()
+        public async Task<IActionResult> History()
         {
-            var samples = _db.SensorSamples
+            var samples = await _db.SensorSamples
                 .OrderByDescending(s => s.Id)
                 .Take(50)
-                .ToList();
+                .ToListAsync();
             return View(samples);
         }
     }
