@@ -6,7 +6,7 @@
 <a asp-action="Index">← до мнемосхеми</a>
 <table class="table mt-2">
     <tr>
-        <th>Час</th><th>Топік</th><th>Значення</th>
+        <th>Час</th><th>Топік</th><th>Значення</th><th>Хто зберіг</th>
     </tr>
     @foreach (var s in Model)
     {
@@ -14,6 +14,7 @@
             <td>@s.MeasuredAtUtc.ToLocalTime().ToString("dd.MM HH:mm:ss")</td>
             <td>@s.Topic</td>
             <td>@s.Value @s.Unit</td>
+            <td>@s.SavedBy</td>
         </tr>
     }
 </table>

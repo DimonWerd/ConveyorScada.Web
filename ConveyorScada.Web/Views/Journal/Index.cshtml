@@ -1,0 +1,17 @@
+@model List<ConveyorScada.Web.Data.LoginEvent>
+@{
+    ViewData["Title"] = "Login journal";
+}
+<h2>Login journal</h2>
+<table class="table table-sm">
+    <tr><th>Time</th><th>User</th><th>Result</th><th>IP</th></tr>
+    @foreach (var e in Model)
+    {
+        <tr class="@(e.Succeeded ? "" : "table-danger")">
+            <td>@e.TimeUtc.ToLocalTime().ToString("dd.MM HH:mm:ss")</td>
+            <td>@e.UserName</td>
+            <td>@e.Result</td>
+            <td>@e.IpAddress</td>
+        </tr>
+    }
+</table>

@@ -13,10 +13,39 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // ASP.NET Core Identity: реєстрація, вхід, cookie автентифікації
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
-        options.SignIn.RequireConfirmedAccount = false)   // без підтвердження email, щоб можна було увійти одразу
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+{
+    options.SignIn.RequireConfirmedAccount = false;   // поштового сервера немає
+
+    // Вимоги до пароля
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+
+    // Блокування: 3 невдалі спроби -> 5 хвилин
+    options.Lockout.MaxFailedAccessAttempts = 3;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.AllowedForNewUsers = true;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>();
+
+// Cookie сеансу: 20 хвилин бездіяльності, активність подовжує сеанс
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "ConveyorScada.Auth";
+    options.Cookie.HttpOnly = true;                  // JavaScript не може прочитати cookie
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(20);
+    options.SlidingExpiration = true;                // активність користувача продовжує сеанс
+    options.LoginPath = "/Identity/Account/Login";
+    options.AccessDeniedPath = "/Identity/Account/AccessDenied";
+});
 
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions>(options =>
+{
+    options.Conventions.AllowAnonymousToAreaPage("Identity", "/Account/Login");
+    options.Conventions.AllowAnonymousToAreaPage("Identity", "/Account/Register");
+});
 builder.Services.AddRazorPages();   // сторінки Identity (Login, Register, ...)
 
 builder.Services.AddAuthorization(options =>
