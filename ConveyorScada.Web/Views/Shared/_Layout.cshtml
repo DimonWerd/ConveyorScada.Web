@@ -9,12 +9,18 @@
 <body>
     <header>
         <span class="brand">ConveyorScada.Web</span>
-        <a href="/">Home</a>
-        <a asp-controller="Home" asp-action="History">Історія</a>
+        <a asp-controller="Home" asp-action="Index">Home</a>
+        @if (User.Identity != null && User.Identity.IsAuthenticated)
+        {
+            <a asp-controller="Scheme" asp-action="Index">Scheme</a>
+            <a asp-controller="Scheme" asp-action="History">History</a>
+        }
+        <a asp-controller="Home" asp-action="Privacy">Privacy</a>
         <div class="scada-clock">
             <b id="clock-time">@(DateTime.Now.ToString("HH:mm:ss"))</b>
             <small id="clock-date">@(DateTime.Now.ToString("dddd, d MMMM yyyy 'р.'", new System.Globalization.CultureInfo("uk-UA")))</small>
         </div>
+        <partial name="_LoginPartial" />
     </header>
     <div class="container-fluid">
         <main role="main" class="pb-3">

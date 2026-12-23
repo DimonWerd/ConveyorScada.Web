@@ -92,3 +92,13 @@ main { padding-bottom: 24px; }
 
 /* аварійне підсвічування індикатора */
 .card.alarm { background: #ffd6d6; outline: 2px solid #c0392b; }
+
+/* вхід / вихід у шапці та форми Identity */
+.login-box { display: flex; align-items: center; gap: 14px; }
+.login-box form { margin: 0; }
+.link-btn { background: none; border: 0; padding: 0; color: #555; cursor: pointer; font: inherit; }
+.form-control { display: block; width: 280px; padding: 6px 8px; margin: 4px 0 4px; box-sizing: border-box; }
+.form-floating > label { display: block; margin-bottom: 12px; color: #666; }
+.btn-primary { background: #2d6cdf; }
+.w-100 { width: 280px; }
+.text-danger { color: #c0392b; }

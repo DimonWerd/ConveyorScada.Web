@@ -1,60 +1,24 @@
-using ConveyorScada.Web.Data;
-using ConveyorScada.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ConveyorScada.Web.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly LiveValuesCache _cache;
-        private readonly ApplicationDbContext _db;   // нове поле
-
-        public HomeController(LiveValuesCache cache, ApplicationDbContext db)   // новий параметр
-        {
-            _cache = cache;
-            _db = db;   // новий рядок
-        }
-
+        // Без атрибутів: доступ визначає FallbackPolicy (потрібен вхід)
         public IActionResult Index() => View();
 
-        /// <summary>Поточні значення для мнемосхеми (сторінка опитує цей метод щосекунди).</summary>
-        public IActionResult Data()
+        [AllowAnonymous]
+        public IActionResult Privacy()
         {
-            return Json(new
-            {
-                sensors = _cache.GetAll(),
-                state = _cache.State,
-                serverTimeUtc = DateTimeOffset.UtcNow
-            });
+            return View();
         }
 
-        /// <summary>Зберігає поточні показання всіх сенсорів з кешу в базу даних.</summary>
-        [HttpPost]
-        public async Task<IActionResult> Save()
+        [AllowAnonymous]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Error()
         {
-            foreach (var r in _cache.GetAll().Values)
-            {
-                _db.SensorSamples.Add(new SensorSample
-                {
-                    Topic = r.Topic,
-                    Value = r.Value,
-                    Unit = r.Unit,
-                    MeasuredAtUtc = r.MeasuredAtUtc
-                });
-            }
-            await _db.SaveChangesAsync();
-            return RedirectToAction("History");
-        }
-
-        /// <summary>Остані 50 збережених записів.</summary>
-        public async Task<IActionResult> History()
-        {
-            var samples = await _db.SensorSamples
-                .OrderByDescending(s => s.Id)
-                .Take(50)
-                .ToListAsync();
-            return View(samples);
+            return View();
         }
     }
 }

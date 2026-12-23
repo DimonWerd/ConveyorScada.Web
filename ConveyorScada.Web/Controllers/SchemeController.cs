@@ -1,0 +1,64 @@
+using ConveyorScada.Web.Data;
+using ConveyorScada.Web.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace ConveyorScada.Web.Controllers
+{
+    [Authorize]
+    public class SchemeController : Controller
+    {
+        private readonly LiveValuesCache _cache;
+        private readonly ApplicationDbContext _db;
+
+        public SchemeController(LiveValuesCache cache, ApplicationDbContext db)
+        {
+            _cache = cache;
+            _db = db;
+        }
+
+        public IActionResult Index() => View();
+
+        /// <summary>Поточні значення для мнемосхеми (сторінка опитує цей метод щосекунди).</summary>
+        public IActionResult Current()
+        {
+            return Json(new
+            {
+                sensors = _cache.GetAll(),
+                state = _cache.State,
+                serverTimeUtc = DateTimeOffset.UtcNow
+            });
+        }
+
+        /// <summary>Зберігає поточні показання всіх сенсорів з кешу в базу даних.</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = "CanReadSavings")]
+        public async Task<IActionResult> Save()
+        {
+            foreach (var r in _cache.GetAll().Values)
+            {
+                _db.SensorSamples.Add(new SensorSample
+                {
+                    Topic = r.Topic,
+                    Value = r.Value,
+                    Unit = r.Unit,
+                    MeasuredAtUtc = r.MeasuredAtUtc
+                });
+            }
+            await _db.SaveChangesAsync();
+            return RedirectToAction("History");
+        }
+
+        /// <summary>Останні 50 збережених записів.</summary>
+        public async Task<IActionResult> History()
+        {
+            var samples = await _db.SensorSamples
+                .OrderByDescending(s => s.Id)
+                .Take(50)
+                .ToListAsync();
+            return View(samples);
+        }
+    }
+}

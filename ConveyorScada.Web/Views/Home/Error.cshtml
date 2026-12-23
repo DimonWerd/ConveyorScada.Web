@@ -1,0 +1,6 @@
+@{
+    ViewData["Title"] = "Помилка";
+}
+<h1>Помилка</h1>
+<p>Під час обробки запиту сталася помилка.</p>
+<p>Request ID: <code>@(System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier)</code></p>
