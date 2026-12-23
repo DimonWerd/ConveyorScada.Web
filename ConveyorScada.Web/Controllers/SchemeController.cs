@@ -11,11 +11,13 @@ namespace ConveyorScada.Web.Controllers
     {
         private readonly LiveValuesCache _cache;
         private readonly ApplicationDbContext _db;
+        private readonly AlarmSettingsService _alarms;
 
-        public SchemeController(LiveValuesCache cache, ApplicationDbContext db)
+        public SchemeController(LiveValuesCache cache, ApplicationDbContext db, AlarmSettingsService alarms)
         {
             _cache = cache;
             _db = db;
+            _alarms = alarms;
         }
 
         public IActionResult Index() => View();
@@ -27,6 +29,7 @@ namespace ConveyorScada.Web.Controllers
             {
                 sensors = _cache.GetAll(),
                 state = _cache.State,
+                limits = _alarms.GetLimits(),
                 serverTimeUtc = DateTimeOffset.UtcNow
             });
         }
@@ -34,7 +37,7 @@ namespace ConveyorScada.Web.Controllers
         /// <summary>Зберігає поточні показання всіх сенсорів з кешу в базу даних.</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Policy = "CanReadSavings")]
+        [Authorize(Policy = "CanSaveReadings")]
         public async Task<IActionResult> Save()
         {
             string userName = User.Identity?.Name ?? "unknown";

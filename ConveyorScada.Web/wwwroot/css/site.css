@@ -105,3 +105,13 @@ main { padding-bottom: 24px; }
 
 /* журнал входів: невдалі спроби */
 .table-danger { background: #ffd6d6; }
+
+/* ролі: позначки, форми Settings і Users */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .75rem; color: #fff; }
+.badge.bg-danger { background: #c0392b; }
+.badge.bg-warning { background: #d9a300; color: #000; }
+.badge.bg-success { background: #4a7a5a; }
+.inline-form { display: flex; gap: 8px; align-items: center; }
+.num-input { width: 120px; padding: 4px 6px; }
+.btn-warning { background: #d9a300; color: #000; }
+.text-success { color: #2e7d32; }

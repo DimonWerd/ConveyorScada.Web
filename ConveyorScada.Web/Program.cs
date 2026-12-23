@@ -1,4 +1,5 @@
 using ConveyorScada.Web.Data;
+using ConveyorScada.Web.Security;
 using ConveyorScada.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -27,6 +28,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     options.Lockout.AllowedForNewUsers = true;
 })
+.AddRoles<IdentityRole>()   // ролі: таблиці AspNetRoles і AspNetUserRoles, служба RoleManager
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // Cookie сеансу: 20 хвилин бездіяльності, активність подовжує сеанс
@@ -55,17 +57,35 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .Build();
 
-    // іменована політика: зараз теж вимагає лише входу, умови можна змінити окремо від контролера
-    options.AddPolicy("CanReadSavings", policy =>
+    // матриця прав -> політики (RequireRole з кількома ролями означає "будь-яка з перелічених")
+    options.AddPolicy("CanSaveReadings", policy =>
     {
-        policy.RequireAuthenticatedUser();
+        policy.RequireRole(AppRoles.Operator, AppRoles.Technician, AppRoles.Admin);
+    });
+    options.AddPolicy("CanConfigure", policy =>
+    {
+        policy.RequireRole(AppRoles.Technician, AppRoles.Admin);
     });
 });
 
+// зміни ролей набувають чинності не пізніше ніж за хвилину:
+// раз на хвилину Identity звіряє штамп безпеки в cookie зі значенням у базі
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 builder.Services.AddSingleton<LiveValuesCache>();
+builder.Services.AddSingleton<AlarmSettingsService>();   // пороги тривоги (змінює Technician)
 builder.Services.AddHostedService<MqttListener>();   // підписник: MQTT -> кеш -> сторінка
 
 var app = builder.Build();
+
+// ролі та перший адміністратор створюються під час запуску
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+}
 
 if (!app.Environment.IsDevelopment())
 {

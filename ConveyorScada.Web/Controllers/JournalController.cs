@@ -1,11 +1,12 @@
 using ConveyorScada.Web.Data;
+using ConveyorScada.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace ConveyorScada.Web.Controllers
 {
-    [Authorize]   // у лабораторній роботі 11 доступ буде обмежено роллю Admin
+    [Authorize(Roles = AppRoles.Admin)]
     public class JournalController : Controller
     {
         private readonly ApplicationDbContext _db;

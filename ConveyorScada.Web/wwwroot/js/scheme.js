@@ -18,6 +18,13 @@ function setReading(id, reading) {
     card.classList.toggle('alarm', !!reading && reading.value > Number(card.dataset.max));
 }
 
+// пороги тривоги приходять із сервера разом із показаннями, тому зміна на сторінці Settings діє без перезавантаження
+function setLimit(id, max) {
+    if (max !== undefined) {
+        document.getElementById(id).closest('.card').dataset.max = max;
+    }
+}
+
 function setBeltSpeed(speed) {
     const s = Math.round(speed * 10) / 10;       // округлення, щоб анімація не смикалась від шуму
     const running = s > 0.05;
@@ -35,6 +42,11 @@ function render(d) {
     const cargo = s[T.cargo];
     document.getElementById('vCargo').textContent = cargo ? (cargo.value > 0 ? 'є' : 'немає') : '—';
     document.getElementById('cargoLamp').setAttribute('fill', cargo && cargo.value > 0 ? '#4cc24c' : '#bbb');
+
+    const limits = d.limits || {};
+    setLimit('vSpeed', limits[T.speed]);
+    setLimit('vTemp', limits[T.temp]);
+    setLimit('vCurrent', limits[T.current]);
 
     setReading('vSpeed', s[T.speed]);
     setReading('vTemp', s[T.temp]);

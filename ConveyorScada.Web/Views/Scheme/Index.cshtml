@@ -1,4 +1,5 @@
 @using ConveyorAutomation.Telemetry
+@inject ConveyorScada.Web.Services.AlarmSettingsService Alarms
 @{
     ViewData["Title"] = "Мнемосхема";
     var uk = new System.Globalization.CultureInfo("uk-UA");
@@ -50,11 +51,11 @@
 
     <div class="label" style="left:14px; top:14px;">Вхід</div>
     <div class="card" style="left:14px; top:40px;"><div class="t">Вантаж на вході</div><div class="v" id="vCargo">—</div><div class="topic">@ConveyorTopics.InputCargo</div></div>
-    <div class="card" style="left:14px; top:138px;" data-max="@Inv(AlarmLimits.BeltSpeed)"><div class="t">Швидкість стрічки</div><div class="v" id="vSpeed">—</div><div class="topic">@ConveyorTopics.BeltSpeed</div></div>
+    <div class="card" style="left:14px; top:138px;" data-max="@Inv(Alarms.GetMax(ConveyorTopics.BeltSpeed))"><div class="t">Швидкість стрічки</div><div class="v" id="vSpeed">—</div><div class="topic">@ConveyorTopics.BeltSpeed</div></div>
 
     <div class="label" style="left:292px; top:14px;">Привід</div>
-    <div class="card" style="left:292px; top:40px;" data-max="@Inv(AlarmLimits.MotorTemperature)"><div class="t">Температура приводу</div><div class="v" id="vTemp">—</div><div class="topic">@ConveyorTopics.MotorTemperature</div></div>
-    <div class="card" style="left:292px; top:138px;" data-max="@Inv(AlarmLimits.MotorCurrent)"><div class="t">Струм приводу</div><div class="v" id="vCurrent">—</div><div class="topic">@ConveyorTopics.MotorCurrent</div></div>
+    <div class="card" style="left:292px; top:40px;" data-max="@Inv(Alarms.GetMax(ConveyorTopics.MotorTemperature))"><div class="t">Температура приводу</div><div class="v" id="vTemp">—</div><div class="topic">@ConveyorTopics.MotorTemperature</div></div>
+    <div class="card" style="left:292px; top:138px;" data-max="@Inv(Alarms.GetMax(ConveyorTopics.MotorCurrent))"><div class="t">Струм приводу</div><div class="v" id="vCurrent">—</div><div class="topic">@ConveyorTopics.MotorCurrent</div></div>
 
     <div class="label" style="left:570px; top:14px;">Стан</div>
     <div class="card" style="left:570px; top:40px;"><div class="t">Стан конвеєра</div><div class="v" id="vState" style="font-size:1.1rem">—</div><div class="topic">@ConveyorTopics.State</div></div>

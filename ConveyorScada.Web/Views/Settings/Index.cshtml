@@ -1,0 +1,23 @@
+@using System.Globalization
+@model IReadOnlyList<ConveyorScada.Web.Services.AlarmSetting>
+@{
+    ViewData["Title"] = "Settings";
+}
+<h2>Sensor settings</h2>
+<p class="text-success">@TempData["Message"]</p>
+<table class="table">
+    <tr><th>Sensor</th><th>Alarm above</th><th></th></tr>
+    @foreach (var s in Model)
+    {
+        <tr>
+            <td>@s.Name, @s.Unit</td>
+            <td colspan="2">
+                <form method="post" asp-action="UpdateMax" class="inline-form">
+                    <input type="hidden" name="topic" value="@s.Topic" />
+                    <input type="number" step="any" name="max" value="@s.Max.ToString(CultureInfo.InvariantCulture)" class="num-input" />
+                    <button class="btn btn-warning">Save</button>
+                </form>
+            </td>
+        </tr>
+    }
+</table>

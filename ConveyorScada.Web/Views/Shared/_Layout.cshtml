@@ -14,7 +14,15 @@
         {
             <a asp-controller="Scheme" asp-action="Index">Scheme</a>
             <a asp-controller="Scheme" asp-action="History">History</a>
-            <a asp-controller="Journal" asp-action="Index">Journal</a>
+            @if (User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin))
+            {
+                <a asp-controller="Settings" asp-action="Index">Settings</a>
+            }
+            @if (User.IsInRole(AppRoles.Admin))
+            {
+                <a asp-controller="Users" asp-action="Index">Users</a>
+                <a asp-controller="Journal" asp-action="Index">Journal</a>
+            }
         }
         <a asp-controller="Home" asp-action="Privacy">Privacy</a>
         <div class="scada-clock">
