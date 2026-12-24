@@ -17,6 +17,7 @@
             @if (User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin))
             {
                 <a asp-controller="Settings" asp-action="Index">Settings</a>
+                <a asp-controller="Notifications" asp-action="Index">Notifications</a>
             }
             @if (User.IsInRole(AppRoles.Admin))
             {

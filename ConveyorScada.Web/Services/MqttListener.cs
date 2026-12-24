@@ -1,3 +1,4 @@
+using ConveyorScada.Web.Notifications;
 using Models.Entities;
 using System.Text.Json;
 using MQTTnet;
@@ -10,13 +11,20 @@ namespace ConveyorScada.Web.Services
         new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private readonly LiveValuesCache _cache;
         private readonly ActuatorStateCache _actuatorCache;
+        private readonly AlarmMonitor _alarms;
         private readonly IConfiguration _config;
         private readonly ILogger<MqttListener> _logger;
-        public MqttListener(LiveValuesCache cache, ActuatorStateCache actuatorCache,
-        IConfiguration config, ILogger<MqttListener> logger)
+
+        public MqttListener(
+            LiveValuesCache cache,
+            ActuatorStateCache actuatorCache,
+            AlarmMonitor alarms,
+            IConfiguration config,
+            ILogger<MqttListener> logger)
         {
             _cache = cache;
             _actuatorCache = actuatorCache;
+            _alarms = alarms;
             _config = config;
             _logger = logger;
         }
@@ -55,7 +63,7 @@ namespace ConveyorScada.Web.Services
             _config["Mqtt:TopicFilter"]);
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
-        private Task OnMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e)
+        private async Task OnMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs e)
         {
             try
             {
@@ -77,7 +85,7 @@ namespace ConveyorScada.Web.Services
                             ChangedAtUtc = actuatorPayload.ChangedAtUtc
                         });
                     }
-                    return Task.CompletedTask;
+                    return;
                 }
 
                 // тема стану конвеєра має інший формат JSON, ніж показання сенсорів
@@ -88,7 +96,7 @@ namespace ConveyorScada.Web.Services
                     {
                         _cache.UpdateState(state);
                     }
-                    return Task.CompletedTask;
+                    return;
                 }
 
                 MqttPayload? payload = JsonSerializer.Deserialize<MqttPayload>
@@ -103,13 +111,13 @@ namespace ConveyorScada.Web.Services
                         MeasuredAtUtc = payload.MeasuredAtUtc
                     };
                     _cache.Update(reading);
+                    await _alarms.CheckAsync(reading);
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Не вдалося обробити повідомлення");
             }
-            return Task.CompletedTask;
         }
 
         private class ActuatorPayload

@@ -1,0 +1,23 @@
+@using ConveyorScada.Web.Notifications
+@model IReadOnlyList<INotificationChannel>
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<h2>Канали сповіщень</h2>
+<p class="text-success">@TempData["Message"]</p>
+
+<table class="table">
+    <tr><th>Канал</th><th>Стан</th></tr>
+    @foreach (INotificationChannel channel in Model)
+    {
+        <tr>
+            <td>@channel.Name</td>
+            <td>@(channel.IsConfigured ? "налаштовано" : "не налаштовано")</td>
+        </tr>
+    }
+</table>
+
+<form method="post" asp-action="Test" class="mt-2">
+    <button class="btn btn-primary">Надіслати тестове повідомлення</button>
+</form>

@@ -4,6 +4,7 @@ using ConveyorScada.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ConveyorScada.Web.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -78,6 +79,13 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddSingleton<LiveValuesCache>();
 builder.Services.AddSingleton<ActuatorStateCache>();   // стани виконавчих механізмів
 builder.Services.AddSingleton<AlarmSettingsService>();   // пороги тривоги (змінює Technician)
+builder.Services.Configure<TelegramOptions>(
+    builder.Configuration.GetSection("Telegram"));
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<INotificationChannel, TelegramChannel>();
+builder.Services.AddSingleton<INotificationChannel, LogChannel>();
+builder.Services.AddSingleton<NotificationService>();
+builder.Services.AddSingleton<AlarmMonitor>();
 builder.Services.AddHostedService<MqttListener>();   // підписник: MQTT -> кеш -> сторінка
 
 var app = builder.Build();
