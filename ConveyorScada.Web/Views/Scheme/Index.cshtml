@@ -1,4 +1,5 @@
 @using ConveyorAutomation.Telemetry
+@using Models.Entities
 @inject ConveyorScada.Web.Services.AlarmSettingsService Alarms
 @{
     ViewData["Title"] = "Мнемосхема";
@@ -60,6 +61,17 @@
     <div class="label" style="left:570px; top:14px;">Стан</div>
     <div class="card" style="left:570px; top:40px;"><div class="t">Стан конвеєра</div><div class="v" id="vState" style="font-size:1.1rem">—</div><div class="topic">@ConveyorTopics.State</div></div>
     <div class="card" style="left:570px; top:138px;"><div class="t">Оброблено вантажів</div><div class="v" id="vTotal">—</div><div class="topic">@ConveyorTopics.State (totalCargo)</div></div>
+
+    @foreach (ActuatorView a in (IReadOnlyList<ActuatorView>)ViewBag.Actuators)
+    {
+        <div class="actuator off" data-topic="@a.Topic" data-kind="@a.Kind" style="left:@(a.X)px; top:@(a.Y)px;">
+            <span class="icon">@(a.Kind == "fan" ? "✻" : "🚨")</span>
+            <div class="info">
+                <div class="name">@a.Name</div>
+                <div class="state">ВИМК</div>
+            </div>
+        </div>
+    }
 
     <div id="link">зв'язку немає</div>
 </div>

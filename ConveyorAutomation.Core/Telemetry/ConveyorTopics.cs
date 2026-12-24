@@ -15,6 +15,10 @@ public static class ConveyorTopics
 
     public const string State = Base + "/state";
 
+    // стани виконавчих механізмів (публікуються з прапорцем retain)
+    public const string CoolingFanState     = Base + "/actuators/cooling-fan/state";
+    public const string OverloadBeaconState = Base + "/actuators/overload-beacon/state";
+
     /// <summary>Фільтр для підписки на всі теми конвеєра.</summary>
     public const string Filter = Base + "/#";
 }

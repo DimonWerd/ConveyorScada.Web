@@ -10,17 +10,31 @@ namespace ConveyorScada.Web.Controllers
     public class SchemeController : Controller
     {
         private readonly LiveValuesCache _cache;
+        private readonly ActuatorStateCache _actuatorCache;
         private readonly ApplicationDbContext _db;
         private readonly AlarmSettingsService _alarms;
 
-        public SchemeController(LiveValuesCache cache, ApplicationDbContext db, AlarmSettingsService alarms)
+        public SchemeController(LiveValuesCache cache, ActuatorStateCache actuatorCache,
+            ApplicationDbContext db, AlarmSettingsService alarms)
         {
             _cache = cache;
+            _actuatorCache = actuatorCache;
             _db = db;
             _alarms = alarms;
         }
 
-        public IActionResult Index() => View();
+        public IActionResult Index()
+        {
+            ViewBag.Actuators = ActuatorCatalog.All;
+            return View();
+        }
+
+        /// <summary>Поточні стани виконавчих механізмів (сторінка опитує цей метод щосекунди).</summary>
+        [HttpGet]
+        public IActionResult Actuators()
+        {
+            return Json(_actuatorCache.GetAll());
+        }
 
         /// <summary>Поточні значення для мнемосхеми (сторінка опитує цей метод щосекунди).</summary>
         public IActionResult Current()

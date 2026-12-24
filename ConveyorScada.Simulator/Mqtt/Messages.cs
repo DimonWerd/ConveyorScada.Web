@@ -8,3 +8,6 @@ public record SensorReadingMessage(string Sensor, double Value, string Unit, Dat
 
 /// <summary>JSON-повідомлення зі станом конвеєра.</summary>
 public record ConveyorStateMessage(string State, bool MotorRunning, bool Emergency, int TotalCargo, DateTime MeasuredAtUtc);
+
+/// <summary>JSON-повідомлення зі станом виконавчого механізму.</summary>
+public record ActuatorStateMessage(bool IsOn, string Reason, DateTime ChangedAtUtc);

@@ -76,6 +76,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 });
 
 builder.Services.AddSingleton<LiveValuesCache>();
+builder.Services.AddSingleton<ActuatorStateCache>();   // стани виконавчих механізмів
 builder.Services.AddSingleton<AlarmSettingsService>();   // пороги тривоги (змінює Technician)
 builder.Services.AddHostedService<MqttListener>();   // підписник: MQTT -> кеш -> сторінка
 

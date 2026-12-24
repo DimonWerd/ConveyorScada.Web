@@ -9,12 +9,14 @@ namespace ConveyorScada.Web.Services
         private static readonly JsonSerializerOptions JsonOptions =
         new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         private readonly LiveValuesCache _cache;
+        private readonly ActuatorStateCache _actuatorCache;
         private readonly IConfiguration _config;
         private readonly ILogger<MqttListener> _logger;
-        public MqttListener(LiveValuesCache cache, IConfiguration config,
-        ILogger<MqttListener> logger)
+        public MqttListener(LiveValuesCache cache, ActuatorStateCache actuatorCache,
+        IConfiguration config, ILogger<MqttListener> logger)
         {
             _cache = cache;
+            _actuatorCache = actuatorCache;
             _config = config;
             _logger = logger;
         }
@@ -60,6 +62,24 @@ namespace ConveyorScada.Web.Services
                 string topic = e.ApplicationMessage.Topic;
                 string json = e.ApplicationMessage.ConvertPayloadToString();
 
+                // Стан виконавчих механізмів приходить в окремих темах (фільтр conveyor/1/# їх уже охоплює)
+                if (topic.Contains("/actuators/"))
+                {
+                    ActuatorPayload? actuatorPayload =
+                        JsonSerializer.Deserialize<ActuatorPayload>(json, JsonOptions);
+                    if (actuatorPayload is not null)
+                    {
+                        _actuatorCache.Update(new ActuatorState
+                        {
+                            Topic = topic,
+                            IsOn = actuatorPayload.IsOn,
+                            Reason = actuatorPayload.Reason,
+                            ChangedAtUtc = actuatorPayload.ChangedAtUtc
+                        });
+                    }
+                    return Task.CompletedTask;
+                }
+
                 // тема стану конвеєра має інший формат JSON, ніж показання сенсорів
                 if (topic == _config["Mqtt:StateTopic"])
                 {
@@ -90,6 +110,13 @@ namespace ConveyorScada.Web.Services
                 _logger.LogWarning(ex, "Не вдалося обробити повідомлення");
             }
             return Task.CompletedTask;
+        }
+
+        private class ActuatorPayload
+        {
+            public bool IsOn { get; set; }
+            public string Reason { get; set; } = "";
+            public DateTimeOffset ChangedAtUtc { get; set; }
         }
 
         private class MqttPayload

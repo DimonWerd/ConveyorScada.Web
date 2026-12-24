@@ -38,6 +38,21 @@ var sensorConfigs = new[]
     new SensorMqttConfig("motor-current",     system.CurrentSensor,     ConveyorTopics.MotorCurrent,     "A"),
 };
 
+// ---------- Виконавчі механізми: правила з гістерезисом ----------
+var coolingFan = new CoolingFan();
+var overloadBeacon = new OverloadBeacon();
+var actuatorConfigs = new[]
+{
+    new ActuatorMqttConfig("Охолодження приводу",
+        new ActuatorRule("Охолодження приводу", coolingFan, system.TemperatureSensor,
+            onLevel: 35, offLevel: 30, onWhenAbove: true),
+        ConveyorTopics.CoolingFanState),
+    new ActuatorMqttConfig("Сигнал перевантаження",
+        new ActuatorRule("Сигнал перевантаження", overloadBeacon, system.CurrentSensor,
+            onLevel: 6.1, offLevel: 5.0, onWhenAbove: true),
+        ConveyorTopics.OverloadBeaconState),
+};
+
 await using var publisher = new MqttPublisher(BrokerHost, BrokerPort);
 Console.WriteLine($"Симулятор конвеєра. Брокер: {BrokerHost}:{BrokerPort}. Зупинка: Ctrl+C");
 
@@ -74,6 +89,34 @@ for (int cycle = 1; (cycles == 0 || cycle <= cycles) && !ct.IsCancellationReques
         // retain: новий підписник одразу отримає останній стан
         string stateJson = await publisher.PublishJsonAsync(ConveyorTopics.State, state, retain: true, ct);
         Console.WriteLine($"{ConveyorTopics.State} -> {stateJson}");
+
+        // правила перевіряються одразу після того, як датчики оновили значення
+        foreach (var actuator in actuatorConfigs)
+        {
+            string? reason = actuator.Rule.Evaluate();
+            bool isOn = actuator.Rule.Actuator.IsOn;
+
+            if (reason is not null)
+            {
+                Console.WriteLine($"{actuator.Name} turned {(isOn ? "on" : "off")}: {reason}");
+            }
+
+            // публікуємо тільки зміну стану (і перший стан після запуску)
+            if (reason is null && actuator.PublishedState == isOn)
+            {
+                continue;
+            }
+
+            var actuatorMessage = new ActuatorStateMessage(isOn, reason ?? "initial state", DateTime.UtcNow);
+
+            // retain: брокер зберігає останній стан, і веб бачить його одразу після підключення
+            string actuatorJson = await publisher.PublishJsonAsync(actuator.Topic, actuatorMessage, retain: true, ct);
+            actuator.PublishedState = isOn;
+            Console.WriteLine($"Published {actuator.Topic} -> {actuatorJson}");
+        }
+
+        // зворотний зв'язок: ввімкнений вентилятор охолоджує привід
+        system.TemperatureSensor.ForcedCooling = coolingFan.IsOn;
 
         await Task.Delay(DelayMs, ct);
     }
