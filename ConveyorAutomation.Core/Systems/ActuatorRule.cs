@@ -5,8 +5,7 @@ using ConveyorAutomation.Sensors;
 namespace ConveyorAutomation.Systems;
 
 /// <summary>
-/// Правило керування механізмом за показами датчика з гістерезисом:
-/// механізм вмикається на одному рівні, а вимикається на іншому, тому на межі не "дребезжить".
+/// Правило керування механізмом за показами датчика з гістерезисом.
 /// </summary>
 public class ActuatorRule
 {
@@ -14,13 +13,8 @@ public class ActuatorRule
     public IActuator Actuator { get; }
     public Sensor ControlSensor { get; }
 
-    /// <summary>Рівень, при якому механізм вмикається.</summary>
-    public double OnLevel { get; }
-
-    /// <summary>Рівень, при якому механізм вимикається.</summary>
-    public double OffLevel { get; }
-
-    /// <summary>true: вмикати, коли значення НЕ НИЖЧЕ за OnLevel; false: коли НЕ ВИЩЕ.</summary>
+    public double OnLevel { get; private set; }
+    public double OffLevel { get; private set; }
     public bool OnWhenAbove { get; }
 
     public ActuatorRule(string name, IActuator actuator, Sensor controlSensor,
@@ -32,6 +26,16 @@ public class ActuatorRule
         OnLevel = onLevel;
         OffLevel = offLevel;
         OnWhenAbove = onWhenAbove;
+    }
+
+    public bool UpdateLevels(double onLevel, double offLevel)
+    {
+        if (OnWhenAbove && onLevel <= offLevel) return false;
+        if (!OnWhenAbove && onLevel >= offLevel) return false;
+
+        OnLevel = onLevel;
+        OffLevel = offLevel;
+        return true;
     }
 
     /// <summary>Повертає причину, якщо стан механізму змінився, інакше null.</summary>

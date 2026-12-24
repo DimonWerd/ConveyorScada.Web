@@ -102,7 +102,118 @@
 
 <form method="post" asp-action="Save">
     <button class="btn btn-success mt-2">Зберегти показання</button>
-</form>
+        </form>
+        @if (TempData["Message"] != null)
+            {
+                <p class="text-success mt-2">@TempData["Message"]</p>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <p class="text-danger mt-2">@TempData["Error"]</p>
+            }
+
+            @{
+                var st = ViewBag.State as ConveyorState;
+                bool isAuto = st?.AutoMode ?? true;
+                double curSpeed = st?.NominalSpeed ?? 1.0;
+                double curFanOn = st?.FanOnLevel ?? 35;
+                double curFanOff = st?.FanOffLevel ?? 30;
+                double curBeaconOn = st?.BeaconOnLevel ?? 6.1;
+                double curBeaconOff = st?.BeaconOffLevel ?? 5.0;
+            }
+
+            <div class="control-panel">
+                <div class="control-box">
+                    <h3>Керування конвеєром</h3>
+                    <p>Поточний режим: <b id="modeBadge">@(isAuto ? "Автоматичний" : "Ручний")</b></p>
+
+                    @if (User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin))
+                    {
+                        <div class="btn-row">
+                            <form method="post" asp-action="SetMode">
+                                <input type="hidden" name="autoMode" value="true" />
+                                <button class="btn @(isAuto ? "btn-success" : "btn-secondary")">Авто режим</button>
+                            </form>
+                            <form method="post" asp-action="SetMode">
+                                <input type="hidden" name="autoMode" value="false" />
+                                <button class="btn @(!isAuto ? "btn-primary" : "btn-secondary")">Ручний режим</button>
+                            </form>
+                        </div>
+                    }
+
+                    <div class="btn-row mt-2">
+                        <form method="post" asp-action="MotorCommand">
+                            <input type="hidden" name="actionName" value="start" />
+                            <button class="btn btn-success" disabled="@isAuto">Старт приводу</button>
+                        </form>
+                        <form method="post" asp-action="MotorCommand">
+                            <input type="hidden" name="actionName" value="stop" />
+                            <button class="btn btn-warning" disabled="@isAuto">Стоп приводу</button>
+                        </form>
+                        <form method="post" asp-action="MotorCommand">
+                            <input type="hidden" name="actionName" value="estop" />
+                            <button class="btn btn-danger">АВАРІЙНА ЗУПИНКА</button>
+                        </form>
+                        <form method="post" asp-action="MotorCommand">
+                            <input type="hidden" name="actionName" value="reset" />
+                            <button class="btn btn-primary">Скинути аварію</button>
+                        </form>
+                    </div>
+
+                    <div class="btn-row mt-2">
+                        <form method="post" asp-action="ActuatorCommand">
+                            <input type="hidden" name="target" value="fan" />
+                            <input type="hidden" name="isOn" value="true" />
+                            <button class="btn btn-success" disabled="@isAuto">Вент: УВІМК</button>
+                        </form>
+                        <form method="post" asp-action="ActuatorCommand">
+                            <input type="hidden" name="target" value="fan" />
+                            <input type="hidden" name="isOn" value="false" />
+                            <button class="btn btn-secondary" disabled="@isAuto">Вент: ВИМК</button>
+                        </form>
+                        <form method="post" asp-action="ActuatorCommand">
+                            <input type="hidden" name="target" value="beacon" />
+                            <input type="hidden" name="isOn" value="true" />
+                            <button class="btn btn-success" disabled="@isAuto">Маяк: УВІМК</button>
+                        </form>
+                        <form method="post" asp-action="ActuatorCommand">
+                            <input type="hidden" name="target" value="beacon" />
+                            <input type="hidden" name="isOn" value="false" />
+                            <button class="btn btn-secondary" disabled="@isAuto">Маяк: ВИМК</button>
+                        </form>
+                    </div>
+                </div>
+
+                @if (User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin))
+                {
+                    <div class="control-box">
+                        <h3>Уставки автоматики</h3>
+                        <form method="post" asp-action="UpdateSetpoints" class="setpoints-form">
+                            <label>
+                                Швидкість приводу (м/с):
+                                <input type="number" step="0.1" name="nominalSpeed" value="@Inv(curSpeed)" class="num-input" />
+                            </label>
+                            <label>
+                                Охолодження УВІМК (°C):
+                                <input type="number" step="0.5" name="fanOn" value="@Inv(curFanOn)" class="num-input" />
+                            </label>
+                            <label>
+                                Охолодження ВИМК (°C):
+                                <input type="number" step="0.5" name="fanOff" value="@Inv(curFanOff)" class="num-input" />
+                            </label>
+                            <label>
+                                Перевантаження УВІМК (A):
+                                <input type="number" step="0.1" name="beaconOn" value="@Inv(curBeaconOn)" class="num-input" />
+                            </label>
+                            <label>
+                                Перевантаження ВИМК (A):
+                                <input type="number" step="0.1" name="beaconOff" value="@Inv(curBeaconOff)" class="num-input" />
+                            </label>
+                            <button class="btn btn-warning mt-2">Застосувати уставки</button>
+                        </form>
+                    </div>
+                }
+            </div>
 
 @section Scripts {
     <script>

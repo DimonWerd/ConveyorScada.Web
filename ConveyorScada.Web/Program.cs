@@ -86,6 +86,7 @@ builder.Services.AddSingleton<INotificationChannel, TelegramChannel>();
 builder.Services.AddSingleton<INotificationChannel, LogChannel>();
 builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddSingleton<AlarmMonitor>();
+builder.Services.AddSingleton<MqttCommandPublisher>();
 builder.Services.AddHostedService<MqttListener>();   // підписник: MQTT -> кеш -> сторінка
 
 var app = builder.Build();

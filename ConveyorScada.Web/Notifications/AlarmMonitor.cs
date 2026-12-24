@@ -1,3 +1,4 @@
+using ConveyorScada.Web.Data;
 using ConveyorScada.Web.Services;
 using Models.Entities;
 
@@ -9,13 +10,18 @@ public class AlarmMonitor
 
     private readonly AlarmSettingsService _alarms;
     private readonly NotificationService _notifications;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly Dictionary<string, AlarmState> _states = new();
     private readonly object _lock = new();
 
-    public AlarmMonitor(AlarmSettingsService alarms, NotificationService notifications)
+    public AlarmMonitor(
+        AlarmSettingsService alarms,
+        NotificationService notifications,
+        IServiceScopeFactory scopeFactory)
     {
         _alarms = alarms;
         _notifications = notifications;
+        _scopeFactory = scopeFactory;
     }
 
     public async Task CheckAsync(SensorReading reading)
@@ -25,6 +31,7 @@ public class AlarmMonitor
             return;
 
         string? message = null;
+        string? category = null;
 
         lock (_lock)
         {
@@ -41,6 +48,7 @@ public class AlarmMonitor
                 {
                     state.AlarmSent = true;
                     state.LastAlarmSentUtc = now;
+                    category = "Аварія";
                     message = "АВАРІЯ " + time + "\n"
                         + sensor.Name + ": " + reading.Value.ToString("F1")
                         + " " + reading.Unit + " (поріг " + sensor.Max + ")";
@@ -53,6 +61,7 @@ public class AlarmMonitor
                 if (state.AlarmSent)
                 {
                     state.AlarmSent = false;
+                    category = "Норма";
                     message = "НОРМА " + time + "\n"
                         + sensor.Name + ": " + reading.Value.ToString("F1")
                         + " " + reading.Unit + " (поріг " + sensor.Max + ")";
@@ -60,8 +69,28 @@ public class AlarmMonitor
             }
         }
 
-        if (message != null)
+        if (message != null && category != null)
+        {
             await _notifications.SendAsync(message);
+
+            try
+            {
+                using IServiceScope scope = _scopeFactory.CreateScope();
+                ApplicationDbContext db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                db.AuditEvents.Add(new AuditEvent
+                {
+                    TimeUtc = DateTimeOffset.UtcNow,
+                    Category = category,
+                    Source = "AlarmMonitor",
+                    Message = message.Replace('\n', ' ')
+                });
+                await db.SaveChangesAsync();
+            }
+            catch
+            {
+                // Помилка запису в журнал БД не має зупиняти прийом телеметрії
+            }
+        }
     }
 
     private AlarmSetting? FindSensor(string topic)

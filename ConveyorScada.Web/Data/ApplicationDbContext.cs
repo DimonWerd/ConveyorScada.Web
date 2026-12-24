@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ConveyorScada.Web.Data;
 
-// IdentityDbContext додає таблиці користувачів, ролей і входів (ASP.NET Core Identity)
 public class ApplicationDbContext : IdentityDbContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
@@ -13,4 +12,5 @@ public class ApplicationDbContext : IdentityDbContext
 
     public DbSet<SensorSample> SensorSamples => Set<SensorSample>();
     public DbSet<LoginEvent> LoginEvents => Set<LoginEvent>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 }

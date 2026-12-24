@@ -1,4 +1,5 @@
 using System.Globalization;
+using ConveyorScada.Web.Data;
 using ConveyorScada.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,10 +10,12 @@ namespace ConveyorScada.Web.Controllers
     public class SettingsController : Controller
     {
         private readonly AlarmSettingsService _alarms;
+        private readonly ApplicationDbContext _db;
 
-        public SettingsController(AlarmSettingsService alarms)
+        public SettingsController(AlarmSettingsService alarms, ApplicationDbContext db)
         {
             _alarms = alarms;
+            _db = db;
         }
 
         public IActionResult Index()
@@ -22,9 +25,8 @@ namespace ConveyorScada.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult UpdateMax(string topic, string max)
+        public async Task<IActionResult> UpdateMax(string topic, string max)
         {
-            // число з форми приходить із крапкою; приймаємо й кому, незалежно від мови сервера
             if (!double.TryParse(max?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
             {
                 TempData["Message"] = "Threshold must be a number.";
@@ -38,6 +40,15 @@ namespace ConveyorScada.Web.Controllers
             }
 
             _alarms.UpdateMax(topic, value);
+            _db.AuditEvents.Add(new AuditEvent
+            {
+                TimeUtc = DateTimeOffset.UtcNow,
+                Category = "Уставка",
+                Source = User.Identity?.Name ?? "unknown",
+                Message = $"Поріг тривоги {topic} -> {value}"
+            });
+            await _db.SaveChangesAsync();
+
             TempData["Message"] = "Threshold saved by " + User.Identity?.Name;
             return RedirectToAction("Index");
         }

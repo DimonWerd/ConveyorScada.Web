@@ -14,6 +14,8 @@
         {
             <a asp-controller="Scheme" asp-action="Index">Scheme</a>
             <a asp-controller="Scheme" asp-action="History">History</a>
+            <a asp-controller="Audit" asp-action="Index">Audit</a>
+
             @if (User.IsInRole(AppRoles.Technician) || User.IsInRole(AppRoles.Admin))
             {
                 <a asp-controller="Settings" asp-action="Index">Settings</a>

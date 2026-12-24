@@ -70,6 +70,11 @@ namespace ConveyorScada.Web.Services
                 string topic = e.ApplicationMessage.Topic;
                 string json = e.ApplicationMessage.ConvertPayloadToString();
 
+                if (topic.Contains("/commands/"))
+                {
+                    return;
+                }
+
                 // Стан виконавчих механізмів приходить в окремих темах (фільтр conveyor/1/# їх уже охоплює)
                 if (topic.Contains("/actuators/"))
                 {

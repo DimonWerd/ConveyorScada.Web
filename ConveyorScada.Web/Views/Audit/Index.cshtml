@@ -1,0 +1,52 @@
+@model List<ConveyorScada.Web.Data.AuditEvent>
+@{
+    ViewData["Title"] = "Журнал аварій та команд";
+    string selected = ViewBag.SelectedCategory ?? "";
+    string fromVal = ViewBag.From ?? "";
+    string toVal = ViewBag.To ?? "";
+    string[] categories = { "Аварія", "Норма", "Команда", "Уставка" };
+}
+
+<h2>Журнал аварій та команд керування</h2>
+
+<form method="get" asp-action="Index" class="filter-bar">
+    <label>Категорія:
+        <select name="category" class="num-input">
+            <option value="">Усі</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c" selected="@(selected == c)">@c</option>
+            }
+        </select>
+    </label>
+    <label>З:
+        <input type="date" name="from" value="@fromVal" />
+    </label>
+    <label>По:
+        <input type="date" name="to" value="@toVal" />
+    </label>
+    <button class="btn btn-primary">Фільтрувати</button>
+    <a class="btn btn-secondary" asp-action="Index">Скинути</a>
+    <a class="btn btn-success" asp-action="ExportCsv"
+       asp-route-category="@selected" asp-route-from="@fromVal" asp-route-to="@toVal">Експорт CSV</a>
+</form>
+
+<table class="table mt-2">
+    <tr>
+        <th>Час</th>
+        <th>Категорія</th>
+        <th>Джерело</th>
+        <th>Повідомлення</th>
+    </tr>
+    @foreach (var e in Model)
+    {
+        string rowClass = e.Category == "Аварія" ? "table-danger"
+            : e.Category == "Норма" ? "table-success-row" : "";
+        <tr class="@rowClass">
+            <td>@e.TimeUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td><b>@e.Category</b></td>
+            <td>@e.Source</td>
+            <td>@e.Message</td>
+        </tr>
+    }
+</table>

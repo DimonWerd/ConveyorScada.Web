@@ -1,20 +1,98 @@
+@using ConveyorAutomation.Telemetry
 @model List<ConveyorScada.Web.Data.SensorSample>
 @{
-    ViewData["Title"] = "Історія";
+    ViewData["Title"] = "Історія та тренди";
+    string selectedTopic = ViewBag.SelectedTopic ?? "";
+    string fromVal = ViewBag.From ?? "";
+    string toVal = ViewBag.To ?? "";
+    var sensors = new (string Topic, string Title)[]
+    {
+        (ConveyorTopics.MotorTemperature, "Температура приводу (C)"),
+        (ConveyorTopics.MotorCurrent, "Струм приводу (A)"),
+        (ConveyorTopics.BeltSpeed, "Швидкість стрічки (m/s)"),
+        (ConveyorTopics.InputCargo, "Вантаж на вході (bool)")
+    };
 }
-<h2>Історія показань</h2>
-<a asp-action="Index">← до мнемосхеми</a>
+
+<h2>Історія показань та тренди</h2>
+<p><a asp-action="Index">← до мнемосхеми</a></p>
+
+<form method="get" asp-action="History" class="filter-bar">
+    <label>
+        Датчик:
+        <select name="topic" class="num-input" style="width: 230px;">
+            <option value="">Усі датчики</option>
+            @foreach (var s in sensors)
+            {
+                <option value="@s.Topic" selected="@(selectedTopic == s.Topic)">@s.Title</option>
+            }
+        </select>
+    </label>
+    <label>
+        З:
+        <input type="date" name="from" value="@fromVal" />
+    </label>
+    <label>
+        По:
+        <input type="date" name="to" value="@toVal" />
+    </label>
+    <button class="btn btn-primary">Показати</button>
+    <a class="btn btn-secondary" asp-action="History">Скинути</a>
+    <a class="btn btn-success" asp-action="ExportCsv"
+       asp-route-topic="@selectedTopic" asp-route-from="@fromVal" asp-route-to="@toVal">Експорт CSV</a>
+</form>
+
+<div class="chart-box">
+    <canvas id="trendChart" height="90"></canvas>
+</div>
+
 <table class="table mt-2">
     <tr>
-        <th>Час</th><th>Топік</th><th>Значення</th><th>Хто зберіг</th>
+        <th>Час</th>
+        <th>Топік</th>
+        <th>Значення</th>
+        <th>Хто зберіг</th>
     </tr>
     @foreach (var s in Model)
     {
         <tr>
-            <td>@s.MeasuredAtUtc.ToLocalTime().ToString("dd.MM HH:mm:ss")</td>
+            <td>@s.MeasuredAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
             <td>@s.Topic</td>
             <td>@s.Value @s.Unit</td>
             <td>@s.SavedBy</td>
         </tr>
     }
 </table>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const rawSeries = @Html.Raw(ViewBag.ChartJson ?? "[]");
+            const canvas = document.getElementById('trendChart');
+            if (typeof Chart === 'undefined' || !canvas || rawSeries.length === 0) return;
+
+            const colors = ['#c0392b', '#2d6cdf', '#2e9e4d', '#d9a300'];
+            const labels = rawSeries[0].points.map(p => p.t);
+
+            const datasets = rawSeries.map((s, idx) => ({
+                label: s.topic.replace('conveyor/1/sensors/', ''),
+                data: s.points.map(p => p.v),
+                borderColor: colors[idx % colors.length],
+                backgroundColor: colors[idx % colors.length] + '22',
+                tension: 0.25,
+                pointRadius: 3
+            }));
+
+            new Chart(canvas, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: { y: { beginAtZero: false } }
+                }
+            });
+        })();
+    </script>
+}

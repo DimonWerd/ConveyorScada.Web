@@ -6,7 +6,7 @@ namespace ConveyorAutomation.Systems;
 /// <summary>Система керування конвеєром: об'єднує сенсори та привід і реалізує логіку керування.</summary>
 public class ConveyorSystem
 {
-    private const int IdleTicksToStop = 3;       // кроків без вантажу до зупинки
+    private const int IdleTicksToStop = 3;
 
     private int _idleTicks;
 
@@ -16,6 +16,7 @@ public class ConveyorSystem
     public MotorTemperatureSensor TemperatureSensor { get; }
     public MotorCurrentSensor CurrentSensor { get; }
 
+    public bool AutoMode { get; set; } = true;
     public double NominalSpeed { get; set; } = 1.0;       // м/с
     public double OverspeedLimit { get; set; } = 1.5;     // м/с
     public string State { get; private set; } = "Зупинено";
@@ -39,8 +40,6 @@ public class ConveyorSystem
     {
         Motor.Update();
 
-        // Кожен сенсор опитується рівно один раз за цикл;
-        // далі всі (зокрема MQTT-публікатор) користуються LastValue.
         double cargo = CargoSensor.Read();
         double speed = SpeedSensor.Read();
         TemperatureSensor.Read();
@@ -52,7 +51,7 @@ public class ConveyorSystem
             return;
         }
 
-        // Захист: перевищення допустимої швидкості
+        // Захист: перевищення допустимої швидкості діє в будь-якому режимі
         if (speed > OverspeedLimit)
         {
             Motor.EmergencyStop();
@@ -60,23 +59,45 @@ public class ConveyorSystem
             return;
         }
 
-        if (cargo > 0)
+        if (AutoMode)
         {
-            _idleTicks = 0;
-            if (!Motor.IsRunning)
-                Motor.Start(NominalSpeed);
+            if (cargo > 0)
+            {
+                _idleTicks = 0;
+                if (!Motor.IsRunning)
+                    Motor.Start(NominalSpeed);
+            }
+            else
+            {
+                _idleTicks++;
+                if (_idleTicks >= IdleTicksToStop && Motor.IsRunning)
+                    Motor.Stop();
+            }
         }
-        else
+        else if (Motor.IsRunning && Math.Abs(Motor.TargetSpeed - NominalSpeed) > 0.001)
         {
-            _idleTicks++;
-            if (_idleTicks >= IdleTicksToStop && Motor.IsRunning)
-                Motor.Stop();
+            Motor.Start(NominalSpeed);
         }
 
-        State = Motor.IsRunning ? "Працює" : "Зупинено";
+        State = Motor.IsRunning
+            ? (AutoMode ? "Працює (Авто)" : "Працює (Ручний)")
+            : (AutoMode ? "Зупинено (Авто)" : "Зупинено (Ручний)");
     }
 
-    /// <summary>Аварійна зупинка за командою оператора.</summary>
+    public void ManualStart()
+    {
+        if (Motor.IsEmergencyStopped) return;
+        Motor.Start(NominalSpeed);
+        State = "Працює (Ручний)";
+    }
+
+    public void ManualStop()
+    {
+        Motor.Stop();
+        if (!Motor.IsEmergencyStopped)
+            State = "Зупинено (Ручний)";
+    }
+
     public void EmergencyStop()
     {
         Motor.EmergencyStop();
@@ -87,6 +108,6 @@ public class ConveyorSystem
     {
         Motor.ResetEmergency();
         _idleTicks = 0;
-        State = "Зупинено";
+        State = AutoMode ? "Зупинено (Авто)" : "Зупинено (Ручний)";
     }
 }
